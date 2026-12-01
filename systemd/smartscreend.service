@@ -1,0 +1,11 @@
+[Unit]
+Description=llhmi smartscreen dashboard daemon
+After=network-online.target
+
+[Service]
+ExecStart=%h/.local/bin/smartscreend
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

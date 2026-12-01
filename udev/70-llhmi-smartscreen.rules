@@ -1,0 +1,2 @@
+# llhmi / Fuldho 3.5" smart screen (USB HID 0483:0065): let logged-in user open /dev/hidrawN
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="0065", MODE="0660", GROUP="plugdev", TAG+="uaccess", SYMLINK+="smartscreen"

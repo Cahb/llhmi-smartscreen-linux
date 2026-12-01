@@ -1,0 +1,37 @@
+#!/bin/sh
+# systemd system-sleep hook: keep the llhmi panel from locking up across suspend/hibernate.
+# Install (root):  install -D -m 755 smartscreen-sleep /usr/lib/systemd/system-sleep/smartscreen
+# Edit SS_USER / SS_PARK below if yours differ.
+#
+# Why: once configured, the panel ignores all writes after any USB bus reset until it loses power.
+# Resume resets the bus. So before sleeping we "park" it (empty YMODEM session -> it reboots) while
+# the bus refuses to authorize new devices; it comes back unconfigured and survives the reset.
+# After resume we authorize it again and restart the daemon.
+SS_USER="${SS_USER:-$(id -un 1000 2>/dev/null)}"
+SS_PARK="${SS_PARK:-/home/$SS_USER/.local/bin/smartscreen-upload --park}"
+
+panel() {  # sysfs dir of the panel, if present
+    for d in /sys/bus/usb/devices/*; do
+        [ "$(cat "$d/idVendor" 2>/dev/null):$(cat "$d/idProduct" 2>/dev/null)" = "0483:0065" ] && { echo "$d"; return; }
+    done
+}
+
+case "$1" in
+pre)
+    d=$(panel); [ -n "$d" ] || exit 0
+    systemctl --user -M "$SS_USER@" stop smartscreend 2>/dev/null
+    hub="/sys/bus/usb/devices/usb$(cat "$d/busnum")"
+    echo 0 > "$hub/authorized_default"
+    $SS_PARK >/dev/null 2>&1
+    for i in $(seq 1 40); do  # wait for the rebooted panel to show up (unauthorized)
+        sleep 0.25; n=$(panel); [ -n "$n" ] && [ "$(cat "$n/authorized")" = 0 ] && break
+    done
+    echo 1 > "$hub/authorized_default"
+    ;;
+post)
+    d=$(panel); [ -n "$d" ] || exit 0
+    [ "$(cat "$d/authorized")" = 0 ] && echo 1 > "$d/authorized"
+    systemctl --user -M "$SS_USER@" start smartscreend 2>/dev/null
+    ;;
+esac
+exit 0

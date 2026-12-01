@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "llhmi-smartscreen"
+dynamic = ["version"]
+description = "Unofficial Linux driver + live paged dashboard for the llhmi 3.5\" USB SmartMonitor (0483:0065)"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Oleksandr Mazur", email = "cahbua@gmail.com" }]
+requires-python = ">=3.9"
+dependencies = ["Pillow"]
+keywords = ["llhmi", "smart screen", "usb", "hid", "dashboard", "reverse engineering"]
+classifiers = ["Operating System :: POSIX :: Linux", "Topic :: System :: Monitoring"]
+
+[project.optional-dependencies]
+tui = ["textual"]
+
+[project.urls]
+Homepage = "https://github.com/Cahb/llhmi-smartscreen-linux"
+
+[project.scripts]
+smartscreen = "llhmi_smartscreen.device:main"
+smartscreen-upload = "llhmi_smartscreen.upload:main"
+smartscreen-theme = "llhmi_smartscreen.themefmt:main"
+smartscreen-init = "llhmi_smartscreen.init:main"
+smartscreen-build = "llhmi_smartscreen.build_theme:main"
+smartscreend = "llhmi_smartscreen.daemon:main"
+screenctl = "llhmi_smartscreen.ctl:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "llhmi_smartscreen.__version__" }
+
+[tool.setuptools.package-data]
+llhmi_smartscreen = ["config_example/*.py", "config_example/sources/*.py", "sources/*.py"]
