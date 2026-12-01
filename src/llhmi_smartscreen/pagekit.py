@@ -73,7 +73,14 @@ def alts(x):
 
 
 def ram_total_gib():
-    return round(int(open("/proc/meminfo").read().split()[1]) / 2**20)
+    try:
+        return round(int(open("/proc/meminfo").read().split()[1]) / 2**20)
+    except OSError:  # not Linux
+        try:
+            import psutil
+            return round(psutil.virtual_memory().total / 2**30)
+        except ImportError:
+            return 0
 
 
 def fmt(s):

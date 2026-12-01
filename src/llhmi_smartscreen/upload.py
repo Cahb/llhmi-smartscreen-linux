@@ -10,7 +10,6 @@ THIS WRITES THE SCREEN'S THEME FLASH.
 """
 import argparse
 import os
-import select
 import sys
 import time
 
@@ -48,8 +47,7 @@ def build_blocks(name: str, data: bytes):
 
 class Link:
     def __init__(self):
-        self.path = screen.find_hidraw()
-        self.fd = os.open(self.path, os.O_RDWR)
+        self.path, self.fd = screen.open_dev(blocking=True)
         self.pending = bytearray()
 
     def send(self, data):
@@ -66,12 +64,12 @@ class Link:
             left = end - time.time()
             if left <= 0:
                 return None
-            r, _, _ = select.select([self.fd], [], [], left)
+            r = screen.read(self.fd, left)
             if r:
-                self.pending += bytes(x for x in os.read(self.fd, 64) if x)
+                self.pending += bytes(x for x in r if x)
 
     def close(self):
-        os.close(self.fd)
+        screen.close(self.fd)
 
 
 def devnum():

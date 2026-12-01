@@ -1,26 +1,68 @@
 #!/usr/bin/env python3
-"""Minimal driver/probe for the llhmi 3.5" smart screen (USB HID 0483:0065).
+"""Device access for the llhmi 3.5" smart screen (USB HID 0483:0065).
 
-Protocol reversed from the vendor's "3.5 Inch SmartMonitor.exe" (see re/):
-  - Byte stream split into 64-byte HID reports (report ID 0, zero padded).
-  - Values packet: 00 N [type, hi, lo]*N        (live sensor values)
-  - Time packet:   03 01 15 YY MM DD hh mm ss X B
-                   YY=year-2000, X=(backlight_off<<3)|weekday(1-7), B=brightness 1..100
-None of these commands write flash. Theme upload (YMODEM) is deliberately NOT implemented.
+Transport: 64-byte HID reports (report ID 0, zero padded).
+  Linux:          /dev/hidrawN (or the /dev/smartscreen udev symlink), no extra packages.
+  Windows/macOS:  hidapi (`pip install hidapi`); no driver needed, close the vendor app first.
+Packets (see PROTOCOL.md): 02 = values by slot, 00 = values by widget ID, 03 = clock/brightness,
+01 "reset" + YMODEM = theme upload (upload.py).
 """
 import argparse
 import datetime
 import glob
 import os
-import select
 import sys
 import time
 
 VID, PID = 0x0483, 0x0065
 REPORT = 64
-
-
 STABLE = "/dev/smartscreen"  # symlink from 70-llhmi-smartscreen.rules
+LINUX = sys.platform.startswith("linux")
+
+
+class _Hidraw:
+    """Linux: talk to /dev/hidrawN directly."""
+
+    def __init__(self, path, blocking=False):
+        self.path = path
+        self.fd = os.open(path, os.O_RDWR | (0 if blocking else os.O_NONBLOCK))
+
+    def write(self, report):
+        os.write(self.fd, report)
+
+    def read(self, timeout):
+        import select
+        r, _, _ = select.select([self.fd], [], [], max(0.0, timeout))
+        return os.read(self.fd, REPORT) if r else b""
+
+    def close(self):
+        os.close(self.fd)
+
+
+class _Hidapi:
+    """Windows/macOS (or Linux without hidraw access): hidapi."""
+
+    def __init__(self):
+        try:
+            import hid
+        except ImportError:
+            sys.exit("needs hidapi: pip install hidapi")
+        self.dev = hid.device()
+        try:
+            self.dev.open(VID, PID)
+        except (IOError, OSError):
+            sys.exit("screen not found or busy (plugged in? vendor app closed?)")
+        self.path = f"hidapi {self.dev.get_manufacturer_string()} {self.dev.get_product_string()}".strip()
+
+    def write(self, report):
+        if self.dev.write(report) < 0:
+            raise TimeoutError("write failed")
+
+    def read(self, timeout):
+        return bytes(self.dev.read(REPORT, max(1, int(timeout * 1000))))
+
+    def close(self):
+        self.dev.close()
 
 
 def find_hidraw():
@@ -30,33 +72,49 @@ def find_hidraw():
         uevent = open(os.path.join(dev, "device", "uevent")).read()
         if f"HID_ID=0003:{VID:08X}:{PID:08X}" in uevent:
             return "/dev/" + os.path.basename(dev)
-    sys.exit("screen not found (is it plugged in?)")
+    return None
 
 
-def open_dev():
-    path = find_hidraw()
-    try:
-        return path, os.open(path, os.O_RDWR | os.O_NONBLOCK)
-    except PermissionError:
-        sys.exit(f"no permission for {path}: install 70-llhmi-smartscreen.rules (see README in chat)")
+def open_dev(blocking=False):
+    """Return (description, device). Linux uses hidraw; elsewhere hidapi."""
+    if LINUX:
+        path = find_hidraw()
+        if not path:
+            sys.exit("screen not found (is it plugged in?)")
+        try:
+            d = _Hidraw(path, blocking)
+        except PermissionError:
+            sys.exit(f"no permission for {path}: install udev/70-llhmi-smartscreen.rules")
+        return path, d
+    d = _Hidapi()
+    return d.path, d
 
 
-def send(fd, data: bytes):
+def send(dev, data: bytes):
     for i in range(0, max(len(data), 1), REPORT):
         chunk = data[i:i + REPORT].ljust(REPORT, b"\0")
         try:
-            os.write(fd, b"\0" + chunk)  # leading 0 = report ID (device uses none)
-        except TimeoutError:
-            sys.exit("screen stopped accepting data (usually after a USB glitch/reconnect).\n"
+            dev.write(b"\0" + chunk)  # leading 0 = report ID (device uses none)
+        except (TimeoutError, OSError):
+            sys.exit("screen stopped accepting data (usually after a USB reset).\n"
                      "Unplug it fully, plug back in, and retry.")
 
 
-def read_reports(fd, seconds):
+def read(dev, timeout):
+    """One IN report (bytes), or b"" on timeout."""
+    return dev.read(timeout)
+
+
+def close(dev):
+    dev.close()
+
+
+def read_reports(dev, seconds):
     end = time.time() + seconds
     while (left := end - time.time()) > 0:
-        r, _, _ = select.select([fd], [], [], left)
+        r = dev.read(left)
         if r:
-            print("IN :", os.read(fd, REPORT).hex(" "))
+            print("IN :", r.hex(" "))
 
 
 def time_packet(brightness, bl_off=0, now=None):

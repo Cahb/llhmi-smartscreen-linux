@@ -215,7 +215,10 @@ def page_values(pi, online, data, pos, count):
     page = P.PAGES[pi]
     n = datetime.datetime.now()
     st = "OFFLINE" if not online else alert(page["src"], data)
-    counter = f"{pos + 1}/{count}"
+    # <=4 pages: the theme bakes every "i/j", so show the position in the live cycle.
+    # more pages: only "i/N" is baked, so show the page's fixed position (skipped pages leave gaps).
+    npages = len(P.PAGES)
+    counter = f"{pos + 1}/{count}" if npages <= 4 else f"{pi + 1}/{npages}"
     out = dict(title=word("title", page["title"]), page=word("page", counter), status=word("status", st) if st else -1,
                clock_h=n.hour, clock_m10=n.minute // 10, clock_m1=n.minute % 10)
     rows = []
@@ -317,7 +320,7 @@ def main():
                   file=sys.stderr, flush=True)
             if fd is not None:
                 try:
-                    os.close(fd)
+                    screen.close(fd)
                 except OSError:
                     pass
             fd = None

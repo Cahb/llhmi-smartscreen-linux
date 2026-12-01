@@ -12,11 +12,11 @@
   screenctl demo NAME|off        staged values from pages.py DEMO (for photos/testing)
   screenctl off | on              backlight off (stops updates) / back on
   screenctl reset                back to defaults
-Env SMARTSCREEN_URL (default http://localhost:9124) to control it from another machine.
+Env SMARTSCREEN_URL (default http://127.0.0.1:9124) to control it from another machine.
 """
 import json, os, sys, urllib.parse, urllib.request, urllib.error
 PRESETS = (10, 25, 50, 75, 100)
-URL = os.environ.get("SMARTSCREEN_URL", "http://localhost:9124")
+URL = os.environ.get("SMARTSCREEN_URL", "http://127.0.0.1:9124")
 
 
 def call(path, body=None):

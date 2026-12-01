@@ -20,13 +20,32 @@ from . import themefmt
 from . import pagekit as K
 
 
+FONT_CANDIDATES = [  # (regular, bold) monospace fonts, first one present wins
+    ("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"),
+    ("/usr/share/fonts/TTF/DejaVuSansMono.ttf", "/usr/share/fonts/TTF/DejaVuSansMono-Bold.ttf"),          # Arch
+    ("/usr/share/fonts/dejavu-sans-mono-fonts/DejaVuSansMono.ttf",
+     "/usr/share/fonts/dejavu-sans-mono-fonts/DejaVuSansMono-Bold.ttf"),                               # Fedora
+    (os.path.expandvars(r"%WINDIR%\Fonts\consola.ttf"), os.path.expandvars(r"%WINDIR%\Fonts\consolab.ttf")),  # Windows
+    ("/System/Library/Fonts/Menlo.ttc", "/System/Library/Fonts/Menlo.ttc"),                            # macOS
+]
+
+
+def find_fonts():
+    env = os.environ.get("SMARTSCREEN_FONT"), os.environ.get("SMARTSCREEN_FONT_BOLD")
+    if env[0]:
+        return env[0], env[1] or env[0]
+    for reg, bold in FONT_CANDIDATES:
+        if os.path.exists(reg):
+            return reg, bold if os.path.exists(bold) else reg
+    sys.exit("no monospace font found; set SMARTSCREEN_FONT (and SMARTSCREEN_FONT_BOLD) to .ttf paths")
+
+
 def main():
 
     P = K.load_pages()
     HERE = K.build_dir()  # everything is written here
 
-    MONO = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
-    MONO_B = MONO.replace(".ttf", "-Bold.ttf")
+    MONO, MONO_B = find_fonts()
     W, H = 320, 480
     BG, FRAME, GRID = (6, 9, 6), (60, 85, 60), (25, 35, 25)
     LAB, VAL, HEAD, RED = (140, 165, 140), (120, 255, 140), (200, 215, 200), (255, 80, 70)

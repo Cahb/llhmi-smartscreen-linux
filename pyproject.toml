@@ -11,9 +11,13 @@ license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Oleksandr Mazur", email = "cahbua@gmail.com" }]
 requires-python = ">=3.9"
-dependencies = ["Pillow"]
+dependencies = [
+  "Pillow",
+  "hidapi; sys_platform != 'linux'",
+  "psutil; sys_platform != 'linux'",
+]
 keywords = ["llhmi", "smart screen", "usb", "hid", "dashboard", "reverse engineering"]
-classifiers = ["Operating System :: POSIX :: Linux", "Topic :: System :: Monitoring"]
+classifiers = ["Operating System :: POSIX :: Linux", "Operating System :: Microsoft :: Windows", "Topic :: System :: Monitoring"]
 
 [project.optional-dependencies]
 tui = ["textual"]

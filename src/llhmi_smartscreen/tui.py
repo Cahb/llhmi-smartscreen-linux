@@ -6,7 +6,7 @@
   - / + (=)     fine step on the focused row (brightness ±1, cycle ±1 s)
   enter         toggle (power, page enabled) / type exact brightness
   esc           cancel input       q  quit
-Env SMARTSCREEN_URL (default http://localhost:9124).
+Env SMARTSCREEN_URL (default http://127.0.0.1:9124).
 """
 import json
 import os
@@ -19,7 +19,7 @@ from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
 from textual.widgets import Footer, Input, Label, ListItem, ListView, Static
 
-URL = os.environ.get("SMARTSCREEN_URL", "http://localhost:9124")
+URL = os.environ.get("SMARTSCREEN_URL", "http://127.0.0.1:9124")
 PRESETS = (10, 25, 50, 75, 100)
 CYCLES = (3, 5, 8, 10, 15, 30, 60)
 GREEN, DIM, RED = "#78ff8c", "#8ca58c", "#ff5046"

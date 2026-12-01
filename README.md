@@ -1,6 +1,6 @@
 # llhmi-smartscreen-linux
 
-Linux support for the llhmi 3.5" USB "Smart Screen" (`0483:0065`), plus the dashboard I run on it.
+Linux (and Windows) support for the llhmi 3.5" USB "Smart Screen" (`0483:0065`), plus the dashboard I run on it.
 
 The vendor software is Windows-only, and this isn't a Turing / XuanFang / Qiye screen, so
 [turing-smart-screen-python](https://github.com/mathoudebine/turing-smart-screen-python) doesn't
@@ -89,6 +89,28 @@ Python 3.9+ and Pillow; `textual` for the TUI (drop `[tui]` if you don't want it
 To hack on it: clone, then `pip install -e ".[tui]"`.
 
 Keep a copy of your stock `img.dat` (it ships with the vendor app); `smartscreen-upload` puts it back.
+
+## Windows
+
+Works too, with no vendor app and no driver (it's a plain HID device). Close the vendor
+"SmartMonitor" app first, since only one program can drive the screen at a time.
+
+```bat
+py -m pip install "llhmi-smartscreen[tui] @ https://github.com/Cahb/llhmi-smartscreen-linux/archive/refs/heads/main.zip"
+
+py -m llhmi_smartscreen.device info          :: should print "using hidapi llhmi.com ..."
+py -m llhmi_smartscreen.init
+py -m llhmi_smartscreen.build_theme
+py -m llhmi_smartscreen.upload %USERPROFILE%\.config\smartscreen\build\img.dat --yes
+py -m llhmi_smartscreen.daemon               :: keep this window open
+py -m llhmi_smartscreen.ctl                  :: TUI, in a second window
+```
+
+The `smartscreen-*` / `screenctl` commands work too if Python's `Scripts` folder is on your PATH.
+On Windows the built-in PC source reports CPU, RAM and load; temperatures stay blank (Windows has no
+standard API for them; a LibreHardwareMonitor source would fill them in). There's no systemd, udev or
+sleep hook there; run the daemon at login with Task Scheduler if you want it permanent.
+macOS should work the same way through `hidapi`, but it's untested.
 
 ## Pages
 

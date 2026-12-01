@@ -4,12 +4,18 @@ Keys: pc_cpu, pc_gpu (AMD gpu_busy_percent), pc_cpu_temp, pc_gpu_temp, pc_ram_gi
 Temperatures come from hwmon; the first matching (chip, label) wins, so it covers
 AMD (k10temp Tctl / amdgpu edge) and Intel (coretemp Package id 0). Edit SENSORS for your board.
 
+Linux reads /proc + hwmon directly. Elsewhere (Windows/macOS) it uses psutil for CPU, RAM and load;
+temperatures are blank there unless you add a source for them (e.g. LibreHardwareMonitor's web server).
+
 Plugin contract: NAME, and make() -> poll(); poll() returns (online, {key: value or None}).
 None blanks that value on screen.
 """
 import glob
 import os
+import sys
 import time
+
+LINUX = sys.platform.startswith("linux")
 
 NAME = "pc"
 SENSORS = {
@@ -40,7 +46,28 @@ def cpu_times():
     return x[3] + x[4], sum(x)
 
 
+def make_psutil():
+    try:
+        import psutil
+    except ImportError:
+        sys.exit("local_pc on this OS needs psutil: pip install psutil")
+    psutil.cpu_percent(None)  # prime
+
+    def poll():
+        vm = psutil.virtual_memory()
+        try:  # Windows emulates load via performance counters, which can be broken/disabled
+            load = psutil.getloadavg()[0]
+        except Exception:
+            load = None
+        return True, dict(pc_cpu=psutil.cpu_percent(None), pc_gpu=None, pc_cpu_temp=None, pc_gpu_temp=None,
+                          pc_ram_gib=(vm.total - vm.available) / 2**30, pc_load=load)
+
+    return poll
+
+
 def make():
+    if not LINUX:
+        return make_psutil()
     prev = [cpu_times()]
 
     def poll():
