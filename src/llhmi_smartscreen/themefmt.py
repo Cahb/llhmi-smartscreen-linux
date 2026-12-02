@@ -65,7 +65,7 @@ def decompile(path, outdir):
     d = open(path, "rb").read()
     os.makedirs(outdir, exist_ok=True)
     recs, off = [], 0
-    while off < DATA_START and d[off] in (0x96, 0x94, 0x81, 0x84, 0x92, 0x93):
+    while off < DATA_START and d[off] != 0:  # every record up to the zero padding
         recs.append(d[off:off + REC]); off += REC
     theme = {"dir": d[1], "elements": []}
 
@@ -74,6 +74,8 @@ def decompile(path, outdir):
 
     for i, r in enumerate(recs[1:], 1):
         t = r[0]
+        if t not in (0x94, 0x81, 0x84, 0x92, 0x93):  # bars (0x8b), date/time (0x8e): not decoded here
+            continue
         geom = dict(x=be(r, 3, 2), y=be(r, 5, 2), w=be(r, 7, 2), h=be(r, 9, 2))
         w, h = geom["w"], geom["h"]
         e = {"type": {0x94: "idle", 0x81: "background", 0x84: "sprite",

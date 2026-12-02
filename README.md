@@ -96,19 +96,20 @@ Works too, with no vendor app and no driver (it's a plain HID device). Close the
 "SmartMonitor" app first, since only one program can drive the screen at a time.
 
 ```bat
-py -m pip install "llhmi-smartscreen[tui] @ https://github.com/Cahb/llhmi-smartscreen-linux/archive/refs/heads/main.zip"
+python -m pip install "llhmi-smartscreen[tui] @ https://github.com/Cahb/llhmi-smartscreen-linux/archive/refs/heads/main.zip"
 
-py -m llhmi_smartscreen.device info          :: should print "using hidapi llhmi.com ..."
-py -m llhmi_smartscreen.init
-py -m llhmi_smartscreen.build_theme
-py -m llhmi_smartscreen.upload %USERPROFILE%\.config\smartscreen\build\img.dat --yes
-py -m llhmi_smartscreen.daemon               :: keep this window open
-py -m llhmi_smartscreen.ctl                  :: TUI, in a second window
+python -m llhmi_smartscreen.device info          :: should print "using hidapi llhmi.com ..."
+python -m llhmi_smartscreen.init
+python -m llhmi_smartscreen.build_theme
+python -m llhmi_smartscreen.upload %USERPROFILE%\.config\smartscreen\build\img.dat --yes
+python -m llhmi_smartscreen.daemon               :: keep this window open
+python -m llhmi_smartscreen.ctl                  :: TUI, in a second window
 ```
 
 The `smartscreen-*` / `screenctl` commands work too if Python's `Scripts` folder is on your PATH.
-On Windows the built-in PC source reports CPU, RAM and load; temperatures stay blank (Windows has no
-standard API for them; a LibreHardwareMonitor source would fill them in). There's no systemd, udev or
+On Windows the built-in sources report CPU usage and clock, RAM, disk, network, and GPU usage and VRAM
+for any GPU (from Windows' own performance counters; NVIDIA also gives temperature and clock via NVML).
+CPU temperature and AMD/Intel GPU temperature stay blank: Windows only exposes them through a driver. There's no systemd, udev or
 sleep hook there; run the daemon at login with Task Scheduler if you want it permanent.
 macOS should work the same way through `hidapi`, but it's untested.
 
@@ -182,6 +183,67 @@ screenctl status             # live data and a text copy of what's on screen
 `POST /control`). There's no authentication, so set `API_BIND=127.0.0.1` if you don't trust your
 LAN. `SMARTSCREEN_DRY=1` runs the daemon without touching the device, for trying out a config.
 
+## Other people's themes
+
+The paged dashboard is one option. The screen can also run **vendor themes** and **converted
+[turing-smart-screen-python](https://github.com/mathoudebine/turing-smart-screen-python) themes**, fed with
+live system data:
+
+![converted themes, rendered with demo values](imgs/theme_gallery.jpg)
+
+On the real screen (live data; the CPU gauge at 79 % and 100 % load):
+
+| ROG03 (vendor) | Cyberpunk (Windows) | LandscapeTechnology | gauge 79 % | gauge 100 % |
+|---|---|---|---|---|
+| ![](imgs/real/rog03.jpg) | ![](imgs/real/cyberpunk.jpg) | ![](imgs/real/landscape_technology.jpg) | ![](imgs/real/gauge_79.jpg) | ![](imgs/real/gauge_100.jpg) |
+
+Limits worth knowing: radial gauges move in 10 % steps, line graphs can't be drawn, rich themes may be
+trimmed to ~27 widgets, and on Windows CPU/GPU temperatures are blank for now (they need a driver; an
+opt-in bridge to HWiNFO / LibreHardwareMonitor is planned).
+
+```sh
+# a vendor theme from the vendor app's theme_* folders (.ui files are RC4-encrypted XML; decrypted here)
+smartscreen-ui "theme_ROG03/ROG03.ui" rog03/ --remap 11=7 13=9    # --remap fixes widgets wired to the wrong sensor
+
+# a 3.5" turing-smart-screen-python theme (fetched from GitHub with its fonts)
+pip install "llhmi-smartscreen[turing]"
+smartscreen-turing Cyberpunk cyberpunk/ --text CPU_MODEL=@cpu --text GPU_MODEL=@gpu --text RAM_MODEL=@ram
+smartscreen-turing Cyberpunk --list-text                          # which static texts a theme has
+
+smartscreen-preview cyberpunk/img.dat look.png --frame            # see it on the device, in your mount pose
+smartscreen-upload cyberpunk/img.dat --yes                        # rotation comes from smartscreen-mount
+smartscreen-vendor                                                 # feed it: CPU, GPU, RAM, disk, net, clock
+```
+
+`smartscreen-vendor` sends the vendor app's sensor tags (CPU/GPU temperature, clock, usage, RAM,
+disk, network), plus date/time digits and gauge steps. That covers stock themes, converted vendor themes and
+converted Turing themes, on Linux and Windows. GPU data comes from NVML on NVIDIA and from the kernel on AMD (Linux).
+
+How the converters map things:
+
+| Theme element | On this screen |
+|---|---|
+| background, static images, static text | baked into the background, in the theme's own fonts |
+| numbers (temperatures, %, clocks, MB…) | number widgets in the same font, colour and position |
+| horizontal bars | live progress bars |
+| radial gauges | **10-step gauges**: ten pre-drawn arcs, one colour, value text in the middle |
+| date / time | digit widgets, fed live |
+| line graphs, charts, FPS, fan speed | dropped (no way to draw them, or no driver-free source) |
+
+`--text NAME=@cpu|@gpu|@ram|literal` swaps a static text, such as the author's "Intel i5-10400", for your hardware.
+
+### Mounting
+
+`smartscreen-mount` stores how the screen sits on your desk, and the uploader rotates every theme to match.
+Poses are counted from the retail-box picture (landscape, USB ports on the top and left edges):
+
+| `smartscreen-mount` | Shape | Ports | |
+|---|---|---|---|
+| `0` | landscape | top + left | |
+| `90` | portrait | left + bottom | the only portrait pose |
+| `180` | landscape | bottom + right | |
+| ~~`270`~~ | portrait | right + top | **not possible**: the firmware has no second portrait rotation |
+
 ## Commands
 
 | Command | What it does |
@@ -193,6 +255,11 @@ LAN. `SMARTSCREEN_DRY=1` runs the daemon without touching the device, for trying
 | `smartscreen-build` | build a theme from your `pages.py` |
 | `smartscreend` | the daemon: polls sources, drives the screen, serves the API |
 | `screenctl` | CLI / TUI client |
+| `smartscreen-vendor` | feed vendor / converted themes with live system data |
+| `smartscreen-ui` | convert a vendor `.ui` theme |
+| `smartscreen-turing` | convert a turing-smart-screen-python 3.5" theme |
+| `smartscreen-preview` | render any `img.dat` to PNG (`--frame`: on the device, in your pose) |
+| `smartscreen-mount` | set how the screen is mounted |
 
 The code is in [`src/llhmi_smartscreen/`](src/llhmi_smartscreen/). Your config, sources and build
 output live in `~/.config/smartscreen/` (or `$SMARTSCREEN_CONFIG`).
@@ -203,6 +270,7 @@ Smaller ones:
 
 - at most ~27 live widgets: the firmware only loads ~30 theme records (the dashboard uses 26)
 - one fixed color per widget
+- only one portrait orientation (thick bezel on top)
 - a flash takes about a minute, then the screen reboots
 - after any USB bus reset (warm reboot, suspend, flaky cable) it ignores writes until it loses power: replug it
 

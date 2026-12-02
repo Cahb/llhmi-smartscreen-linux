@@ -142,7 +142,7 @@ firmware-flash functions in the app.** Reading or replacing the firmware needs h
 
 | Type | Meaning | Fields |
 |---|---|---|
-| `96` | header | `[1]` direction 0/1/2/3 = 0°/90°/180°/270° (1 = portrait 320×480) |
+| `96` | header | `[1]` rotation: 0 = landscape, 2 = landscape turned over, 1 = portrait. **3 renders exactly like 1**: there is no second portrait orientation. Rotation is counter-clockwise from the box pose turned over, so upright = 180° − (how far you turned the box pose counter-clockwise) |
 | `94` | idle animation (shown until data arrives) | `[11:15]` offset, `[15]` frames, `[16:18]` t1, `[18:20]` t2 |
 | `81` | background | `[12:14]` color565, `[14:18]` offset, `[18]` frames |
 | `84` | sprite (loops only, no slot) | `[11:15]` offset, `[15]` frames, `[16]` alpha, `[17:19]` phase |

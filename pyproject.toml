@@ -13,14 +13,16 @@ authors = [{ name = "Oleksandr Mazur", email = "cahbua@gmail.com" }]
 requires-python = ">=3.9"
 dependencies = [
   "Pillow",
+  "psutil",
+  "nvidia-ml-py",
   "hidapi; sys_platform != 'linux'",
-  "psutil; sys_platform != 'linux'",
 ]
 keywords = ["llhmi", "smart screen", "usb", "hid", "dashboard", "reverse engineering"]
 classifiers = ["Operating System :: POSIX :: Linux", "Operating System :: Microsoft :: Windows", "Topic :: System :: Monitoring"]
 
 [project.optional-dependencies]
 tui = ["textual"]
+turing = ["PyYAML"]
 
 [project.urls]
 Homepage = "https://github.com/Cahb/llhmi-smartscreen-linux"
@@ -33,6 +35,11 @@ smartscreen-init = "llhmi_smartscreen.init:main"
 smartscreen-build = "llhmi_smartscreen.build_theme:main"
 smartscreend = "llhmi_smartscreen.daemon:main"
 screenctl = "llhmi_smartscreen.ctl:main"
+smartscreen-preview = "llhmi_smartscreen.preview:main"
+smartscreen-vendor = "llhmi_smartscreen.vendor:main"
+smartscreen-ui = "llhmi_smartscreen.vendorui:main"
+smartscreen-turing = "llhmi_smartscreen.turing:main"
+smartscreen-mount = "llhmi_smartscreen.mount:main"
 
 [tool.setuptools.dynamic]
 version = { attr = "llhmi_smartscreen.__version__" }

@@ -161,7 +161,9 @@ def main():
         return park()
     ap = argparse.ArgumentParser(epilog="--park: reboot the panel into an unconfigured state (before suspend)")
     ap.add_argument("file", help="compiled theme (img.dat)")
-    ap.add_argument("--rotate", type=int, choices=[0, 90, 180, 270], help="patch header direction")
+    ap.add_argument("--rotate", type=int, choices=[0, 90, 180, 270],
+                    help="header rotation (default: from your mount, see smartscreen-mount)")
+    ap.add_argument("--keep-rotation", action="store_true", help="flash the file's rotation unchanged")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--yes", action="store_true", help="really write flash")
     ap.add_argument("--skip-reset", action="store_true", help="screen already in download mode")
@@ -170,6 +172,11 @@ def main():
     data = bytearray(open(a.file, "rb").read())
     if data[0] != 0x96:
         sys.exit("not a compiled theme (expected 0x96 header)")
+    if a.rotate is None and not a.keep_rotation:
+        from . import mount
+        w, h = mount.theme_size(data)
+        a.rotate = mount.rotation_for(w, h)
+        print(f"rotation {a.rotate} (theme {w}x{h}, mount pose {mount.pose()}; override with --rotate)")
     if a.rotate is not None:
         data[1] = {0: 0, 90: 1, 180: 2, 270: 3}[a.rotate]
     data = bytes(data)
