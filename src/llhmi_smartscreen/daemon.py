@@ -264,7 +264,7 @@ def main():
 
     def poller():  # sources are polled in the background; the screen loop never waits on the network
         while True:
-            t = time.time()
+            t = time.monotonic()
             for k, f in src.items():
                 try:
                     latest[k] = f()
@@ -272,13 +272,13 @@ def main():
                     print(f"source {k}: {e!r}", file=sys.stderr, flush=True)
                     latest[k] = (False, {})
             polled.set()
-            time.sleep(max(0.2, TICK - (time.time() - t)))
+            time.sleep(max(0.2, TICK - (time.monotonic() - t)))
 
     threading.Thread(target=poller, daemon=True).start()
     polled.wait()
-    fd, synced, start, bright, power = None, 0, time.time(), None, None
+    fd, synced, start, bright, power = None, -1e9, time.monotonic(), None, None
     while True:
-        t0 = time.time()
+        t0 = time.monotonic()
         ctl = control()
         state = dict(latest) if not ctl.get("demo") else demo_state(ctl["demo"], t0)
         hold = TITLES.index(ctl["page"]) if ctl["page"] in TITLES else None
@@ -299,17 +299,17 @@ def main():
                 raise StopIteration
             if fd is None:
                 _, fd = screen.open_dev()
-                synced = 0
+                synced = -1e9
             want = "off" if ctl["power"] == "off" or blank else "on"
             off = want == "off"
             # off = backlight timer armed + no data (any data packet wakes the screen)
             # periodic clock resync only while on: any packet briefly wakes a dark backlight
             # (brightness changes while off wait until it's switched on again)
-            if (time.time() - synced > 600 and not off) or (bright != ctl["brightness"] and not off) \
+            if (time.monotonic() - synced > 600 and not off) or (bright != ctl["brightness"] and not off) \
                     or power != want:
                 bright, power = ctl["brightness"], want
                 screen.send(fd, screen.time_packet(bright, bl_off=1 if off else 0))
-                synced = time.time()
+                synced = time.monotonic()
             if not off:
                 for p in packets(values):
                     screen.send(fd, p)
@@ -334,7 +334,7 @@ def main():
         if "-v" in sys.argv:
             print(P.PAGES[pi]["title"], online, json.dumps({k: round(v, 1) if v else v for k, v in data.items()}),
                   flush=True)
-        WAKE.wait(max(0.2, TICK - (time.time() - t0)))
+        WAKE.wait(max(0.2, TICK - (time.monotonic() - t0)))
         WAKE.clear()
 
 
