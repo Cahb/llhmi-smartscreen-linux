@@ -102,8 +102,10 @@ It is just a second address space for the same widgets; it doesn't lift the ~30-
 |---|---|
 | `01 "reset"` | enters **download mode**: the animation freezes and the device does *not* re-enumerate |
 | `01 "model\0"` | reboots into a "boot" screen. A replug recovered it. **Avoid.** |
+| `01 "info"` | the same: re-enumerates (same USB IDs and strings), plain text "boot" in a corner, silent, ignores value packets. Probably any `01` word other than `reset` |
 
 Do not blind-probe other `01` commands. Download mode may be a bootloader.
+Single command bytes `04`–`FF` with an all-zero payload are silently ignored (swept, screen stayed alive).
 
 `00 …` packets address widgets by ID (see above).
 

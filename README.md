@@ -24,7 +24,7 @@ also run vendor themes and converted turing-smart-screen-python themes.
 | USB strings | manufacturer `llhmi.com`, product `llTechCo.,Ltd`, serial `2022100600` |
 | Panel | 3.5" IPS, 320×480 |
 | Ports | USB-C, plus a 4-pin header for a motherboard's internal USB header |
-| Board | `SM035H480320_15 -V03` (silkscreen dated 2026-1-4), unmarked 48-pin MCU |
+| Board | `SM035H480320_15 -V03` (silkscreen dated 2026-1-4), MCU is a read-locked Artery AT32F425 ([teardown](HARDWARE.md)) |
 | Vendor app | `3.5 Inch SmartMonitor.exe` (Qt5), themes in `img.dat` |
 | Sold as | Fuldho, or unbranded "3.5 inch IPS smart screen / PC monitor / AIDA64 sub-screen" (AIDA64 can't actually drive it) |
 
@@ -108,6 +108,9 @@ Scheduler to start the daemon at login. macOS should work through `hidapi` but i
 Pages are a Python file (`~/.config/smartscreen/pages.py`), data comes from small Python source
 files, and `screenctl` (CLI and TUI) or the daemon's HTTP API switches pages, brightness and the
 backlight. Details in [USAGE.md](USAGE.md).
+
+A ready-to-run example lives in [`showcase/`](showcase/): synthetic, animated values across several
+pages (no real hardware or network needed) — point `$SMARTSCREEN_CONFIG` at it to see the dashboard move.
 
 ## Other people's themes
 
